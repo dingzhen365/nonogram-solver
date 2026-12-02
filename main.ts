@@ -58,6 +58,7 @@ export function solve(w,h,rows,cols) {
   const caches=lines.map(()=>new Map());
   function evaluate(cells,l) {
     work+=cells.length;
+    if(work>budget)throw STOP;
     let key='';for(const v of cells)key+=String.fromCharCode(v+49);
     const cache=caches[l];
     if(cache.has(key))return cache.get(key);
