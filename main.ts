@@ -6,30 +6,35 @@ import { pathToFileURL } from 'node:url';
 // consumes its following separator. Each placement has exactly one path.
 export function lineSolve(cells, clue) {
   const n=cells.length, k=clue.length, stride=n+1;
+  const low=new Int16Array(k+1),high=new Int16Array(k+1);high[k]=n;
+  for(let b=1;b<=k;b++)low[b]=low[b-1]+clue[b-1]+1;
+  if(k)low[k]--;
+  for(let b=k-1;b>=0;b--)high[b]=high[b+1]-clue[b]-(b<k-1?1:0);
+  if(high[0]<0)return null;
   const size=(k+1)*stride;
   const f=new Float64Array(size), back=new Float64Array(size);
   const holes=new Int16Array(stride);
   for(let p=0;p<n;p++) holes[p+1]=holes[p]+(cells[p]===-1?1:0);
   const ends=new Int16Array(k*stride); ends.fill(-1);
-  for(let b=0;b<k;b++) for(let p=0;p+clue[b]<=n;p++) {
+  for(let b=0;b<k;b++) for(let p=low[b];p<=high[b];p++) {
     const e=p+clue[b];
     if(holes[e]===holes[p]&&(e===n||cells[e]!==1)) ends[b*stride+p]=e;
   }
   f[0]=1;
-  for(let b=0;b<=k;b++) for(let p=0;p<=n;p++) {
+  for(let b=0;b<=k;b++) for(let p=low[b];p<=high[b];p++) {
     const idx=b*stride+p, count=f[idx]; if(!count) continue;
     if(p<n&&cells[p]!==1) f[idx+1]+=count;
     if(b<k) {const e=ends[idx];if(e>=0) f[(b+1)*stride+e+(e<n?1:0)]+=count;}
   }
   const total=f[size-1]; if(!total) return null;
   back[size-1]=1;
-  for(let b=k;b>=0;b--) for(let p=n;p>=0;p--) {
+  for(let b=k;b>=0;b--) for(let p=high[b];p>=low[b];p--) {
     const idx=b*stride+p;
     if(p<n&&cells[p]!==1) back[idx]+=back[idx+1];
     if(b<k) {const e=ends[idx];if(e>=0) back[idx]+=back[(b+1)*stride+e+(e<n?1:0)];}
   }
   const diff=new Float64Array(n+1), canFill=new Int16Array(n+1), canEmpty=new Uint8Array(n);
-  for(let b=0;b<=k;b++) for(let p=0;p<=n;p++) {
+  for(let b=0;b<=k;b++) for(let p=low[b];p<=high[b];p++) {
     const idx=b*stride+p;if(!f[idx])continue;
     if(p<n&&cells[p]!==1&&back[idx+1]) canEmpty[p]=1;
     if(b<k) {
