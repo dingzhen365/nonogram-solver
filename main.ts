@@ -64,7 +64,7 @@ export function solve(w,h,rows,cols) {
   function evaluate(cells,l) {
     work+=cells.length;
     if(work>budget)throw STOP;
-    let key='';for(const v of cells)key+=String.fromCharCode(v+49);
+    const key=Buffer.from(cells.buffer,cells.byteOffset,cells.byteLength).toString('latin1');
     const cache=caches[l];
     if(cache.has(key))return cache.get(key);
     work+=(cells.length+1)*(clues[l].length+1);
