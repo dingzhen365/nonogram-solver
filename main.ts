@@ -55,6 +55,18 @@ export function solve(w,h,rows,cols) {
   let work=0,nodes=0,probes=0,best=new Int8Array(w*h),bestKnown=0;
   const budget=40000000+w*h*18000;
   const STOP=Symbol('work budget');
+  const caches=lines.map(()=>new Map());
+  function evaluate(cells,l) {
+    work+=cells.length;
+    let key='';for(const v of cells)key+=String.fromCharCode(v+49);
+    const cache=caches[l];
+    if(cache.has(key))return cache.get(key);
+    work+=(cells.length+1)*(clues[l].length+1);
+    if(work>budget)throw STOP;
+    const result=lineSolve(cells,clues[l]);
+    if(cache.size>=512)cache.delete(cache.keys().next().value);
+    cache.set(key,result);return result;
+  }
   function propagate(grid, dirty) {
     const queue=dirty.slice(),queued=new Uint8Array(w+h),info=new Array(w+h);
     for(const l of queue)queued[l]=1;
@@ -62,9 +74,7 @@ export function solve(w,h,rows,cols) {
       const l=queue[head];queued[l]=0;
       const indices=lines[l],cells=new Int8Array(indices.length);
       for(let p=0;p<indices.length;p++)cells[p]=grid[indices[p]];
-      work+=(cells.length+1)*(clues[l].length+1);
-      if(work>budget)throw STOP;
-      const r=lineSolve(cells,clues[l]);if(!r)return null;
+      const r=evaluate(cells,l);if(!r)return null;
       info[l]=r;
       for(let p=0;p<indices.length;p++) if(r.forced[p]&&!cells[p]) {
         const i=indices[p];grid[i]=r.forced[p];
@@ -82,8 +92,7 @@ export function solve(w,h,rows,cols) {
       const cells=Int8Array.from(indices,i=>grid[i]);
       for(const v of cells)if(!v)unknown[l]++;
       if(!unknown[l])return null;
-      work+=(cells.length+1)*(clues[l].length+1);if(work>budget)throw STOP;
-      return lineSolve(cells,clues[l]);
+      return evaluate(cells,l);
     });
     const out=[];
     for(let i=0;i<grid.length;i++)if(!grid[i]) {
@@ -108,7 +117,7 @@ export function solve(w,h,rows,cols) {
       if(count===w*h)return state.grid;
       const choices=candidates(state);
       let chosen=null,quality=-1,restart=false;
-      const limit=Math.min(choices.length,depth<2?12:4);
+      const limit=Math.min(choices.length,depth<2?choices.length:64);
       for(let c=0;c<limit;c++) {
         const i=choices[c].i;
         probes+=2;
