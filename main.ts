@@ -58,7 +58,9 @@ export function lineSolve(cells, clue) {
 export function solve(w,h,rows,cols) {
   const clues=[...rows,...cols], lines=clues.map((_,l)=>Int32Array.from({length:l<h?w:h},(_,p)=>l<h?l*w+p:p*w+l-h));
   let work=0,nodes=0,probes=0,best=new Int8Array(w*h),bestKnown=0;
-  const budget=40000000+w*h*18000;
+  // Large, weakly constrained grids can consume the entire batch's runtime.
+  // Keep their search deterministic and bounded; preserve the smaller-grid cap.
+  const budget=w*h>=2500?20000000:40000000+w*h*18000;
   const STOP=Symbol('work budget');
   const caches=lines.map(()=>new Map());
   function evaluate(cells,l) {
